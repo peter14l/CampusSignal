@@ -1,6 +1,15 @@
+import 'package:flutter/material.dart';
+import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:flutter_test/flutter_test.dart';
+import 'package:shared_preferences/shared_preferences.dart';
+import 'package:campus_signal/core/mock/mock_data.dart';
 import 'package:campus_signal/core/services/app_update_service.dart';
+import 'package:campus_signal/core/storage/shared_preferences_provider.dart';
+import 'package:campus_signal/core/theme/app_theme.dart';
 import 'package:campus_signal/data/repositories/events_repository.dart';
+import 'package:campus_signal/data/supabase/supabase_client.dart';
+import 'package:campus_signal/features/event_details/event_details_screen.dart';
+import 'package:campus_signal/features/event_details/widgets/event_details_bottom_bar.dart';
 import 'package:campus_signal/models/event_model.dart';
 import 'package:supabase_flutter/supabase_flutter.dart';
 
@@ -111,5 +120,40 @@ void main() {
       final arch = service.getDeviceArchitecture();
       expect(arch, isNotEmpty);
     });
+  });
+
+  testWidgets('EventDetailsScreen renders body and compact bottom bar', (tester) async {
+    SharedPreferences.setMockInitialValues({});
+    final prefs = await SharedPreferences.getInstance();
+    final event = generateMockEvents().first;
+    final noTimerClient = SupabaseClient(
+      'https://placeholder.supabase.co',
+      'placeholder-anon-key',
+      authOptions: const AuthClientOptions(autoRefreshToken: false),
+    );
+
+    await tester.pumpWidget(
+      ProviderScope(
+        overrides: [
+          sharedPreferencesProvider.overrideWithValue(prefs),
+          supabaseClientProvider.overrideWithValue(noTimerClient),
+        ],
+        child: MaterialApp(
+          theme: AppTheme.buildTheme(brightness: Brightness.dark),
+          home: EventDetailsScreen(event: event, eventId: event.id),
+        ),
+      ),
+    );
+
+    await tester.pump();
+    await tester.pump(const Duration(milliseconds: 300));
+
+    expect(find.text(event.title), findsOneWidget);
+    expect(find.text('Apply Now'), findsOneWidget);
+
+    final scrollRect = tester.getRect(find.byType(CustomScrollView));
+    final bottomBarRect = tester.getRect(find.byType(EventDetailsBottomBar));
+    expect(scrollRect.height, greaterThan(300));
+    expect(bottomBarRect.height, lessThan(120));
   });
 }

@@ -334,6 +334,8 @@ class _M3EMorphIconButtonState extends State<M3EMorphIconButton>
           minHeight: kMinInteractiveDimension,
         ),
         child: Center(
+          widthFactor: 1.0,
+          heightFactor: 1.0,
           child: buttonContent,
         ),
       ),
